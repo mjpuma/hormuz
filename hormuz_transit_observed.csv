@@ -1,0 +1,47 @@
+date,post_date,total,inbound,outbound,dark,confidence,note,url,raw_snippet
+2026-02-28,2026-02-28,,,,,no_page,No blog post found,,
+2026-03-01,2026-03-01,,,,,no_page,No blog post found,,
+2026-03-02,2026-03-02,,,,,failed,,https://windward.ai/blog/march-2-iran-war-maritime-intelligence-daily/,
+2026-03-03,2026-03-03,,,,,failed,,https://windward.ai/blog/march-3-iran-war-maritime-intelligence-daily/,
+2026-03-04,2026-03-04,4.0,,,,high,,https://windward.ai/blog/march-4-iran-war-maritime-intelligence-daily/,"deepens amid the Iran conflict. • Only 4 vessels crossed the Strait of Hormuz on March. • 1,100+ ships hit by GPS and AIS disruption across the Gul"
+2026-03-05,2026-03-05,,,,,failed,,https://windward.ai/blog/march-5-iran-war-maritime-intelligence-daily/,
+2026-03-06,2026-03-06,,,,,no_page,No blog post found,,
+2026-03-07,2026-03-07,,,,,no_page,No blog post found,,
+2026-03-08,2026-03-08,,,,,no_page,No blog post found,,
+2026-03-09,2026-03-09,,,,,no_page,No blog post found,,
+2026-03-10,2026-03-10,,,,,no_page,No blog post found,,
+2026-03-11,2026-03-11,,,,,no_page,No blog post found,,
+2026-03-12,2026-03-12,,,,,no_page,No blog post found,,
+2026-03-13,2026-03-13,,,,,no_page,No blog post found,,
+2026-03-14,2026-03-14,,,,,no_page,No blog post found,,
+2026-03-15,2026-03-15,,,,,failed,,https://windward.ai/blog/march-15-maritime-intelligence-daily/,
+2026-03-16,2026-03-16,3.0,0.0,3.0,,high,,https://windward.ai/blog/march-16-maritime-intelligence-daily/,"Hormuz remains extremely limited, with only three outbound crossings recorded on March 15 and no inbound transits . Maritime security risk across the Gulf remains high, with 20 confirm"
+2026-03-17,2026-03-17,,,,,failed,,https://windward.ai/blog/march-17-maritime-intelligence-daily/,
+2026-03-18,2026-03-18,,,,,failed,,https://windward.ai/blog/march-18-maritime-intelligence-daily/,
+2026-03-19,2026-03-19,,,,,no_page,No blog post found,,
+2026-03-20,2026-03-20,,,,,no_page,Removed: implausible crisis-window value (>35),,
+2026-03-21,2026-03-21,,,,,no_page,No blog post found,,
+2026-03-22,2026-03-22,,,,,failed,,https://windward.ai/blog/march-22-maritime-intelligence-daily/,
+2026-03-23,2026-03-23,,,,252.0,failed,,https://windward.ai/blog/march-23-maritime-intelligence-daily/,
+2026-03-24,2026-03-24,,,,261.0,failed,,https://windward.ai/blog/march-24-maritime-intelligence-daily/,
+2026-03-25,2026-03-25,,,,247.0,failed,,https://windward.ai/blog/march-25-maritime-intelligence-daily/,
+2026-03-26,2026-03-26,,,,,failed,,https://windward.ai/blog/march-26-maritime-intelligence-daily/,
+2026-03-27,2026-03-27,,,,,failed,,https://windward.ai/blog/march-27-maritime-intelligence-daily/,
+2026-03-28,2026-03-28,,,,,no_page,No blog post found,,
+2026-03-29,2026-03-29,,,,,failed,,https://windward.ai/blog/march-29-maritime-intelligence-daily/,
+2026-03-30,2026-03-30,,,,,failed,,https://windward.ai/blog/march-30-maritime-intelligence-daily/,
+2026-03-31,2026-03-31,11.0,,,,medium,Back-reference comparison in another post,https://windward.ai/blog/march-31-maritime-intelligence-daily/,
+2026-04-01,2026-04-02,16.0,,,,high,,https://windward.ai/blog/april-2-maritime-intelligence-daily/,"igence Daily What’s inside? At a Glance Transits on April 1 climbed for a third consecutive day to 16, from 11 on March 31. More countries are negotiating with Iran to get ships thr"
+2026-04-02,2026-04-02,,,,,no_page,Post for this date reported on a different day,https://windward.ai/blog/april-2-maritime-intelligence-daily/,
+2026-04-03,2026-04-03,,,,,no_page,No blog post found,,
+2026-04-04,2026-04-04,4.0,,,,medium,Lower bound: extracted from multi-day summary in another post (may be partial corridor count),,
+2026-04-05,2026-04-06,11.0,3.0,8.0,,high,CROSS-VALIDATION WARNING: primary=11 vs multi-day=3 (73% diff) — keeping primary,https://windward.ai/blog/april-6-maritime-intelligence-daily/,"transition to a dual-corridor system . A total of 11 vessels crossed the Strait , including 3 inbound and 8 outbound movements. Inbound traffic consisted entirely of tankers , while outbound traff"
+2026-04-06,2026-04-06,,,,,no_page,Post for this date reported on a different day,https://windward.ai/blog/april-6-maritime-intelligence-daily/,
+2026-04-07,2026-04-08,11.0,4.0,7.0,,high,,https://windward.ai/blog/april-8-maritime-intelligence-daily/,"day before the ceasefire was announced, 11 vessels transited the Strait of Hormuz — four  inbound and seven outbound. All four inbound vessels carried Sanctioned risk . Outbound traffic comprised"
+2026-04-08,2026-04-08,,,,,no_page,Post for this date reported on a different day,https://windward.ai/blog/april-8-maritime-intelligence-daily/,
+2026-04-09,2026-04-09,,,,,no_page,No blog post found,,
+2026-04-10,2026-04-10,,,,,no_page,No blog post found,,
+2026-04-11,2026-04-12,17.0,7.0,10.0,179.0,high,,https://windward.ai/blog/april-12-maritime-intelligence-daily/,"ormal commercial routing . On April 11, 17 vessels transited the Strait, including 7 inbound and 10 outbound crossings. Inbound traffic included: Four tankers flagged to Angola, Cameroon,"
+2026-04-12,2026-04-13,21.0,11.0,10.0,,high,,https://windward.ai/blog/april-13-maritime-intelligence-daily/,"routing or participation. On April 12, 21 vessels transited the Strait , including 11 inbound and 10 outbound crossings. Inbound traffic included vessels flagged to China, Iran, and flag-of"
+2026-04-13,2026-04-13,,,,,no_page,Post for this date reported on a different day,https://windward.ai/blog/april-13-maritime-intelligence-daily/,
+2026-04-14,2026-04-14,,,,,no_page,No blog post found,,
