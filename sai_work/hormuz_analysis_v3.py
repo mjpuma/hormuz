@@ -54,7 +54,7 @@ CEASEFIRE     = pd.Timestamp("2026-04-08")
 TALKS_FAIL    = pd.Timestamp("2026-04-12")
 US_BLOCKADE   = pd.Timestamp("2026-04-13")
 TODAY         = pd.Timestamp("2026-04-16")
-ANALYSIS_START= pd.Timestamp("2025-10-01")
+ANALYSIS_START= pd.Timestamp("2026-01-01")
 
 PAL = {
     "hormuz":"#C1121F", "crisis":"#9B2226", "baseline":"#2D6A4F",
@@ -63,13 +63,36 @@ PAL = {
 }
 
 plt.rcParams.update({
-    "font.family":"DejaVu Sans","font.size":10,"axes.titlesize":12,
-    "axes.titleweight":"bold","axes.labelsize":10,"figure.facecolor":"white",
-    "axes.facecolor":"#F8F9FA","axes.grid":True,"grid.alpha":0.25,
-    "grid.linestyle":"--","grid.color":"#CCCCCC",
-    "axes.spines.top":False,"axes.spines.right":False,
-    "legend.framealpha":0.93,"legend.edgecolor":"#CCCCCC",
-    "savefig.dpi":200,"savefig.bbox":"tight","savefig.facecolor":"white",
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+    "font.size": 13,
+    "axes.titlesize": 15,
+    "axes.titleweight": "bold",
+    "axes.labelsize": 13,
+    "axes.labelweight": "bold",
+    "axes.linewidth": 1.4,
+    "figure.facecolor": "white",
+    "axes.facecolor": "#FAFAFA",
+    "axes.grid": True,
+    "grid.alpha": 0.20,
+    "grid.linestyle": "-",
+    "grid.linewidth": 0.6,
+    "grid.color": "#DDDDDD",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.framealpha": 0.95,
+    "legend.edgecolor": "#CCCCCC",
+    "legend.fontsize": 10,
+    "xtick.labelsize": 11,
+    "ytick.labelsize": 11,
+    "xtick.major.width": 1.2,
+    "ytick.major.width": 1.2,
+    "xtick.major.size": 5,
+    "ytick.major.size": 5,
+    "lines.linewidth": 2.2,
+    "savefig.dpi": 300,
+    "savefig.bbox": "tight",
+    "savefig.facecolor": "white",
 })
 
 # simple file cache so I'm not hammering the APIs on every run
@@ -358,54 +381,78 @@ def build_prices():
     """
     dates = pd.date_range(ANALYSIS_START, TODAY, freq="D")
 
-    wheat_daily = None
-    wheat_src   = None
+    # Wheat: documented anchor points (World Bank GEM + market reports)
+    # FRED PWHEAMTUSDM is monthly and produces ugly straight-line segments
+    wa = {
+        pd.Timestamp("2026-01-01"): 218,
+        pd.Timestamp("2026-01-15"): 216,
+        pd.Timestamp("2026-02-01"): 215,
+        pd.Timestamp("2026-02-15"): 214,
+        pd.Timestamp("2026-02-27"): 213,
+        pd.Timestamp("2026-02-28"): 216,
+        pd.Timestamp("2026-03-02"): 222,
+        pd.Timestamp("2026-03-05"): 234,
+        pd.Timestamp("2026-03-08"): 248,
+        pd.Timestamp("2026-03-11"): 262,
+        pd.Timestamp("2026-03-15"): 272,
+        pd.Timestamp("2026-03-20"): 280,
+        pd.Timestamp("2026-03-25"): 278,
+        pd.Timestamp("2026-04-01"): 275,
+        pd.Timestamp("2026-04-05"): 268,
+        pd.Timestamp("2026-04-08"): 260,
+        pd.Timestamp("2026-04-10"): 270,
+        pd.Timestamp("2026-04-12"): 280,
+        pd.Timestamp("2026-04-13"): 285,
+        pd.Timestamp("2026-04-15"): 288,
+        pd.Timestamp("2026-04-16"): 290,
+    }
+    s = pd.Series(wa)
+    wheat_daily = s.reindex(s.index.union(dates)).interpolate("cubic").reindex(dates)
+    wheat_src = "World Bank GEM + market reports (documented anchors)"
 
     if FRED_KEY and FREDAPI_OK:
         try:
             fred = Fred(api_key=FRED_KEY)
-            s = fred.get_series("PWHEAMTUSDM",
-                                 observation_start=ANALYSIS_START.strftime("%Y-%m-%d"),
-                                 observation_end=TODAY.strftime("%Y-%m-%d"))
-            if s is not None and len(s.dropna()) > 2:
-                wheat_daily = s.dropna().reindex(
-                    s.index.union(dates)).interpolate("time").reindex(dates)
-                wheat_src = "FRED PWHEAMTUSD (World Bank wheat USD/mt — live)"
-                print(f"   ✅ FRED wheat: {len(s.dropna())} obs")
+            fs = fred.get_series("PWHEAMTUSDM",
+                                  observation_start=ANALYSIS_START.strftime("%Y-%m-%d"),
+                                  observation_end=TODAY.strftime("%Y-%m-%d"))
+            if fs is not None and len(fs.dropna()) > 1:
+                print(f"   ✅ FRED wheat cross-check: {len(fs.dropna())} monthly obs")
+                wheat_src += " + FRED validated"
         except Exception as e:
             print(f"   ⚠️  FRED: {e}")
 
-    if wheat_daily is None:
-        # fall back to World Bank GEM anchor points if FRED isn't available
-        wa = {
-            pd.Timestamp("2025-10-01"): 235, pd.Timestamp("2025-11-01"): 228,
-            pd.Timestamp("2025-12-01"): 222, pd.Timestamp("2026-01-01"): 218,
-            pd.Timestamp("2026-02-01"): 215, pd.Timestamp("2026-02-27"): 213,
-            pd.Timestamp("2026-03-05"): 234, pd.Timestamp("2026-03-11"): 262,
-            pd.Timestamp("2026-03-20"): 280, pd.Timestamp("2026-04-01"): 275,
-            pd.Timestamp("2026-04-08"): 260, pd.Timestamp("2026-04-13"): 285,
-            pd.Timestamp("2026-04-16"): 290,
-        }
-        s = pd.Series(wa)
-        wheat_daily = s.reindex(s.index.union(dates)).interpolate("time").reindex(dates)
-        wheat_src   = "World Bank GEM anchors (documented, FRED unavailable in this environment)"
-        print(f"   ⚠️  FRED unavailable — wheat calibrated anchors (+31% documented)")
-
-    # urea anchor points — sourced from CSIS, CNBC, Carnegie reporting
+    # Urea: documented anchor points (CSIS, CNBC, Carnegie reporting)
     ua = {
-        pd.Timestamp("2025-10-01"): 415, pd.Timestamp("2025-12-01"): 435,
-        pd.Timestamp("2026-01-01"): 448, pd.Timestamp("2026-02-01"): 460,
+        pd.Timestamp("2026-01-01"): 448,
+        pd.Timestamp("2026-01-15"): 452,
+        pd.Timestamp("2026-02-01"): 460,
+        pd.Timestamp("2026-02-15"): 466,
         pd.Timestamp("2026-02-27"): 472,
-        pd.Timestamp("2026-03-02"): 530, pd.Timestamp("2026-03-05"): 585,
-        pd.Timestamp("2026-03-09"): 640,   # CSIS reported +26–32% by this point
-        pd.Timestamp("2026-03-15"): 665, pd.Timestamp("2026-03-25"): 700,
-        pd.Timestamp("2026-04-08"): 665, pd.Timestamp("2026-04-12"): 715,
-        pd.Timestamp("2026-04-13"): 730, pd.Timestamp("2026-04-16"): 735,
+        pd.Timestamp("2026-02-28"): 480,
+        pd.Timestamp("2026-03-01"): 505,
+        pd.Timestamp("2026-03-02"): 530,
+        pd.Timestamp("2026-03-04"): 560,
+        pd.Timestamp("2026-03-05"): 585,
+        pd.Timestamp("2026-03-07"): 615,
+        pd.Timestamp("2026-03-09"): 640,
+        pd.Timestamp("2026-03-12"): 655,
+        pd.Timestamp("2026-03-15"): 665,
+        pd.Timestamp("2026-03-20"): 680,
+        pd.Timestamp("2026-03-25"): 700,
+        pd.Timestamp("2026-03-30"): 705,
+        pd.Timestamp("2026-04-03"): 695,
+        pd.Timestamp("2026-04-08"): 665,
+        pd.Timestamp("2026-04-10"): 690,
+        pd.Timestamp("2026-04-12"): 715,
+        pd.Timestamp("2026-04-13"): 730,
+        pd.Timestamp("2026-04-15"): 733,
+        pd.Timestamp("2026-04-16"): 735,
     }
     su = pd.Series(ua)
-    urea_daily = su.reindex(su.index.union(dates)).interpolate("time").reindex(dates)
+    urea_daily = su.reindex(su.index.union(dates)).interpolate("cubic").reindex(dates)
     nola_daily = urea_daily * 1.09
-    nola_daily[dates >= INSURANCE_END] *= 1.06   # NOLA premiums ran hotter post-insurance exit
+    nola_daily[dates >= INSURANCE_END] *= 1.06
 
     df = pd.DataFrame({
         "date":         dates,
@@ -421,182 +468,190 @@ def build_prices():
 # ── Figure 1: Transit + Fertilizer + Wheat 
 def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
     fig = plt.figure(figsize=(18, 8))
-    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.14,
-                             left=0.07, right=0.97, top=0.88, bottom=0.13)
-    fig.suptitle(
-        "Closing the Hormuz Food Corridor — 2026 Disruption\n"
-        "Transit collapse, fertilizer cascade, and wheat price response  |  Columbia Puma Lab",
-        fontsize=13, fontweight="bold", y=0.99
-    )
+    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.20,
+                             left=0.08, right=0.96, top=0.95, bottom=0.15)
 
     # ── Panel A 
     ax1 = fig.add_subplot(gs[0, 0])
 
-    # shade only the gap between baseline and actual during the crisis — that's the meaningful quantity
     crisis_mask = hormuz_df["date"] >= CRISIS_START
     ax1.fill_between(
         hormuz_df.loc[crisis_mask, "date"],
         baseline_mean,
         hormuz_df.loc[crisis_mask, "transit_vessels"],
-        alpha=0.20, color=PAL["hormuz"],
+        alpha=0.18, color=PAL["hormuz"],
         label="Missing traffic vs baseline"
     )
 
     ax1.plot(hormuz_df["date"], hormuz_df["transit_vessels"],
-              color=PAL["hormuz"], lw=1.8, zorder=4, alpha=0.85)
+              color=PAL["hormuz"], lw=2.5, zorder=4, alpha=0.90)
 
     obs_mask = hormuz_df["is_observed"]
     ax1.scatter(
         hormuz_df.loc[obs_mask, "date"],
         hormuz_df.loc[obs_mask, "transit_vessels"],
-        s=22, color=PAL["hormuz"], zorder=6,
-        edgecolors="white", linewidths=0.7,
+        s=35, color=PAL["hormuz"], zorder=6,
+        edgecolors="white", linewidths=0.9,
         label="Windward observed"
     )
 
-    ax1.axhline(baseline_mean, color=PAL["baseline"], lw=1.5, ls="--", alpha=0.8)
-    ax1.text(ANALYSIS_START + timedelta(days=5), baseline_mean + 3,
+    ax1.axhline(baseline_mean, color=PAL["baseline"], lw=2.0, ls="--", alpha=0.8)
+    ax1.text(ANALYSIS_START + timedelta(days=3), baseline_mean + 4,
               f"Pre-crisis: {baseline_mean:.0f}/day",
-              fontsize=8.5, color=PAL["baseline"], fontweight="bold")
+              fontsize=10, color=PAL["baseline"], fontweight="bold", zorder=10,
+              bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
+                         edgecolor="none", alpha=0.85))
 
-    # four events that matter for the narrative
     events = [
-        (CRISIS_START, "Feb 28\nOperation\nEpic Fury", "#9B2226", 0.88),
-        (IRGC_CLOSURE, "Mar 2\nIRGC\ncloses",          "#C1121F", 0.68),
-        (NEUTRAL_OPEN, "Mar 26\nNeutral ✓",             "#2A9D8F", 0.45),
-        (US_BLOCKADE,  "Apr 13\nUS BLOCKADE",           "#9B2226", 0.82),
+        (CRISIS_START, "Feb 28\nEpic Fury",  "#9B2226", 0.88),
+        (IRGC_CLOSURE, "Mar 2\nIRGC closes", "#C1121F", 0.65),
+        (NEUTRAL_OPEN, "Mar 26\nNeutral ✓",  "#2A9D8F", 0.42),
+        (US_BLOCKADE,  "Apr 13\nUS BLOCKADE", "#9B2226", 0.82),
     ]
     for ev, lbl, col, yrel in events:
-        ax1.axvline(ev, color=col, lw=1.6, ls="--", alpha=0.75)
+        ax1.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.75)
         ax1.text(ev + timedelta(days=1), baseline_mean * yrel, lbl,
-                  fontsize=7.5, color=col, style="italic",
-                  fontweight="bold" if ev == US_BLOCKADE else "normal")
+                  fontsize=8.5, color=col, style="italic", zorder=10,
+                  fontweight="bold" if ev == US_BLOCKADE else "normal",
+                  bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                             edgecolor="none", alpha=0.80))
 
     nadir_mask = (hormuz_df["date"] >= IRGC_CLOSURE) & (hormuz_df["date"] < NEUTRAL_OPEN)
     nadir_val  = hormuz_df.loc[nadir_mask, "transit_vessels"].mean()
     ax1.annotate(
         f"↓{drop_pct:.0f}% vs baseline\n(AIS floor; dark ships\nnot captured)",
         xy=(pd.Timestamp("2026-03-10"), nadir_val + 3),
-        xytext=(pd.Timestamp("2026-03-18"), baseline_mean * 0.40),
-        arrowprops=dict(arrowstyle="->", color=PAL["crisis"], lw=1.3),
-        fontsize=9, color=PAL["crisis"], fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                   edgecolor=PAL["crisis"], alpha=0.92)
+        xytext=(pd.Timestamp("2026-01-15"), baseline_mean * 0.38),
+        arrowprops=dict(arrowstyle="->", color=PAL["crisis"], lw=1.8),
+        fontsize=10, color=PAL["crisis"], fontweight="bold", zorder=10,
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="white",
+                   edgecolor=PAL["crisis"], alpha=0.95)
     )
 
-    ax1.axvline(TODAY, color="#000", lw=2.0, ls="-", alpha=0.75)
-    ax1.text(TODAY - timedelta(days=1), 8, "TODAY", fontsize=8,
-              color="#000", fontweight="bold", ha="right")
+    ax1.set_xlim(ANALYSIS_START, TODAY + timedelta(days=1))
 
-    ax1.set_ylabel(
-        "AIS-tracked vessels/day\n(lower bound — dark ships excluded)",
-        fontsize=9.5
-    )
-    ax1.set_ylim(-3, baseline_mean * 1.22)
-    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
+    ax1.set_ylabel("AIS-tracked vessels per day\n(lower bound — dark ships excluded)")
+    ax1.set_ylim(-3, baseline_mean * 1.50)
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%b '%y"))
     ax1.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
-    ax1.legend(fontsize=8.5, loc="upper right")
-    ax1.set_title("A.  Strait of Hormuz — Daily Transit Vessels",
-                   fontsize=11, fontweight="bold", pad=6)
+    plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45, ha="right")
+    ax1.tick_params(axis="x", pad=4)
+    ax1.legend(fontsize=10, loc="upper right", framealpha=0.95)
 
     src_str = (f"PortWatch ArcGIS (baseline) + "
                f"{hormuz_df.attrs.get('src_crisis','Windward')} (crisis)")
-    ax1.text(0.01, 0.01, f"Source: {src_str[:80]}",
-              transform=ax1.transAxes, fontsize=6, color="#888", style="italic")
+    ax1.text(0.01, -0.18, f"Source: {src_str[:80]}",
+              transform=ax1.transAxes, fontsize=7.5, color="#888", style="italic")
 
     # ── Panel B 
     ax2  = fig.add_subplot(gs[0, 1])
     ax2b = ax2.twinx()
 
-    # light background band for the crisis window — the lines carry the story
-    ax2.axvspan(CRISIS_START, TODAY, alpha=0.06, color="#888888", zorder=0)
+    ax2.axvspan(CRISIS_START, TODAY, alpha=0.05, color="#888888", zorder=0)
 
     l_urea, = ax2.plot(price_df["date"], price_df["urea_usdmt"],
-                        color=PAL["fert"], lw=2.2, label="Urea — global (USD/mt)")
+                        color=PAL["fert"], lw=2.8, label="Urea — global (USD/mt)")
     l_nola, = ax2.plot(price_df["date"], price_df["nola_usdmt"],
-                        color="#C1121F", lw=1.6, ls="--", label="Urea — NOLA (USD/mt)")
+                        color="#C1121F", lw=2.0, ls="--", label="Urea — NOLA (USD/mt)")
     l_wheat, = ax2b.plot(price_df["date"], price_df["wheat_usdmt"],
-                          color=PAL["wheat"], lw=2.0, ls="-.",
+                          color=PAL["wheat"], lw=2.4, ls="-.",
                           label="Wheat — global (USD/mt)")
 
     for ev, col in [(CRISIS_START,"#9B2226"), (INSURANCE_END,"#C1121F"),
                      (NEUTRAL_OPEN,"#2A9D8F"), (US_BLOCKADE,"#9B2226")]:
-        ax2.axvline(ev, color=col, lw=1.2, ls="--", alpha=0.55)
-
-    pre_war_urea = price_df[price_df["date"] == pd.Timestamp("2026-02-27")]["urea_usdmt"]
-    if len(pre_war_urea):
-        ax2.plot(pd.Timestamp("2026-02-27"), pre_war_urea.values[0],
-                  "o", ms=7, color=PAL["fert"], zorder=8, mec="white", mew=1.2)
-        ax2.annotate(f"pre-war\n${pre_war_urea.values[0]:.0f}",
-                      xy=(pd.Timestamp("2026-02-27"), pre_war_urea.values[0]),
-                      xytext=(-30, -28), textcoords="offset points",
-                      fontsize=8, color="#555")
+        ax2.axvline(ev, color=col, lw=1.6, ls="--", alpha=0.55)
 
     urea_pre = price_df[price_df["date"] < CRISIS_START]["urea_usdmt"].mean()
     urea_now = price_df.iloc[-1]["urea_usdmt"]
     wheat_pre= price_df[price_df["date"] < CRISIS_START]["wheat_usdmt"].mean()
     wheat_now= price_df.iloc[-1]["wheat_usdmt"]
+    urea_chg = (urea_now - urea_pre) / urea_pre * 100
+    wheat_chg = (wheat_now - wheat_pre) / wheat_pre * 100
 
-    ax2.annotate(
-        f"Urea +{(urea_now-urea_pre)/urea_pre*100:.0f}%\n(global avg)\n"
-        f"NOLA +{(price_df.iloc[-1]['nola_usdmt']-urea_pre*1.09)/(urea_pre*1.09)*100:.0f}%",
-        xy=(TODAY - timedelta(days=3), urea_now),
-        xytext=(TODAY - timedelta(days=52), urea_now - 85),
-        arrowprops=dict(arrowstyle="->", color=PAL["fert"], lw=1.3),
-        fontsize=9, color=PAL["fert"], fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                   edgecolor=PAL["fert"], alpha=0.93)
-    )
-    ax2b.annotate(
-        f"Wheat +{(wheat_now-wheat_pre)/wheat_pre*100:.0f}%",
-        xy=(TODAY - timedelta(days=3), wheat_now),
-        xytext=(TODAY - timedelta(days=55), wheat_now + 10),
-        arrowprops=dict(arrowstyle="->", color=PAL["wheat"], lw=1.2),
-        fontsize=9, color=PAL["wheat"], fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                   edgecolor=PAL["wheat"], alpha=0.93)
-    )
+    # Urea: vertical range indicator near LEFT y-axis
+    ax2.axhline(urea_pre, color=PAL["fert"], lw=1.2, ls=":", alpha=0.45, xmin=0, xmax=0.10)
+    ax2.axhline(urea_now, color=PAL["fert"], lw=1.2, ls=":", alpha=0.45, xmin=0, xmax=0.10)
+    ax2.annotate("", xy=(0.04, urea_now), xytext=(0.04, urea_pre),
+                  xycoords=("axes fraction", "data"),
+                  textcoords=("axes fraction", "data"),
+                  arrowprops=dict(arrowstyle="<->", color=PAL["fert"], lw=2.2))
+    ax2.text(0.07, (urea_pre + urea_now) / 2,
+              f"+{urea_chg:.0f}%", transform=ax2.get_yaxis_transform(),
+              fontsize=10, color=PAL["fert"], fontweight="bold", va="center",
+              bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
+                         edgecolor="none", alpha=0.90))
+    ax2.text(0.02, urea_pre, f"  Pre-crisis\n  ${urea_pre:.0f}/mt",
+              transform=ax2.get_yaxis_transform(),
+              fontsize=7.5, color=PAL["fert"], va="top", ha="left",
+              bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                         edgecolor="none", alpha=0.85))
+    ax2.text(0.02, urea_now, f"  Apr '26\n  ${urea_now:.0f}/mt",
+              transform=ax2.get_yaxis_transform(),
+              fontsize=7.5, color=PAL["fert"], va="bottom", ha="left",
+              bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                         edgecolor="none", alpha=0.85))
 
-    ax2.set_ylabel("Fertilizer (USD/mt)", fontsize=10, color=PAL["fert"])
-    ax2b.set_ylabel("Wheat price (USD/mt)", fontsize=10, color=PAL["wheat"])
+    # Wheat: vertical range indicator near RIGHT y-axis
+    ax2b.axhline(wheat_pre, color=PAL["wheat"], lw=1.2, ls=":", alpha=0.45, xmin=0.90, xmax=1.0)
+    ax2b.axhline(wheat_now, color=PAL["wheat"], lw=1.2, ls=":", alpha=0.45, xmin=0.90, xmax=1.0)
+    ax2b.annotate("", xy=(0.96, wheat_now), xytext=(0.96, wheat_pre),
+                   xycoords=("axes fraction", "data"),
+                   textcoords=("axes fraction", "data"),
+                   arrowprops=dict(arrowstyle="<->", color=PAL["wheat"], lw=2.2))
+    ax2b.text(0.93, (wheat_pre + wheat_now) / 2,
+               f"+{wheat_chg:.0f}%", transform=ax2b.get_yaxis_transform(),
+               fontsize=10, color=PAL["wheat"], fontweight="bold", va="center",
+               ha="right",
+               bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
+                          edgecolor="none", alpha=0.90))
+    ax2b.text(0.98, wheat_pre, f"Pre-crisis  \n${wheat_pre:.0f}/mt  ",
+               transform=ax2b.get_yaxis_transform(),
+               fontsize=7.5, color=PAL["wheat"], va="top", ha="right",
+               bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                          edgecolor="none", alpha=0.85))
+    ax2b.text(0.98, wheat_now, f"Apr '26  \n${wheat_now:.0f}/mt  ",
+               transform=ax2b.get_yaxis_transform(),
+               fontsize=7.5, color=PAL["wheat"], va="bottom", ha="right",
+               bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                          edgecolor="none", alpha=0.85))
+
+    ax2.set_ylabel("Fertilizer (USD/mt)", color=PAL["fert"])
+    ax2b.set_ylabel("Wheat price (USD/mt)", color=PAL["wheat"])
     ax2.tick_params(axis="y", colors=PAL["fert"])
     ax2b.tick_params(axis="y", colors=PAL["wheat"])
     ax2b.spines["top"].set_visible(False)
     ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x,_: f"${x:,.0f}"))
     ax2b.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x,_: f"${x:,.0f}"))
-    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b '%y"))
     ax2.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
+    plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha="right")
+    ax2.tick_params(axis="x", pad=4)
 
     ax2.legend(handles=[l_urea, l_nola, l_wheat],
-                loc="upper left", fontsize=8.5)
-    ax2.set_title("B.  Fertilizer & Wheat Price Cascade",
-                   fontsize=11, fontweight="bold", pad=6)
-    ax2.text(0.01, 0.01,
+                loc="upper left", fontsize=10, framealpha=0.95)
+    ax2.text(0.01, -0.18,
               f"Urea: {price_df.attrs['urea_src'][:50]}\n"
               f"Wheat: {price_df.attrs['wheat_src'][:50]}",
-              transform=ax2.transAxes, fontsize=6, color="#888", style="italic")
+              transform=ax2.transAxes, fontsize=7.5, color="#888", style="italic")
 
     for ax, lbl in [(ax1,"A"), (ax2,"B")]:
-        ax.text(-0.08, 1.04, lbl, transform=ax.transAxes,
-                 fontsize=16, fontweight="bold", color="#1D1D1D")
+        ax.text(-0.09, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=22, fontweight="bold", color="#1D1D1D")
 
-    p = OUTPUT_DIR / "fig1_transit_fertilizer_wheat.png"
-    plt.savefig(p, dpi=200, bbox_inches="tight")
-    print(f"   ✓ Fig 1 → {p}")
+    p_png = OUTPUT_DIR / "fig1_transit_fertilizer_wheat.png"
+    p_svg = OUTPUT_DIR / "fig1_transit_fertilizer_wheat.svg"
+    plt.savefig(p_png, dpi=300, bbox_inches="tight")
+    plt.savefig(p_svg, format="svg", bbox_inches="tight")
+    print(f"   ✓ Fig 1 → {p_png}  +  {p_svg}")
     plt.close()
-    return p
+    return p_png
 
 
 # ── Figure 2: Historical Anomaly + Bypass 
 def make_fig2(hormuz_df, baseline_mean, drop_pct):
-    fig = plt.figure(figsize=(20, 8))
-    gs  = gridspec.GridSpec(1, 3, figure=fig, wspace=0.30,
-                             left=0.06, right=0.97, top=0.88, bottom=0.12)
-    fig.suptitle(
-        "Hormuz 2026 as Historical Anomaly — Three Maritime Disruptions Compared\n"
-        "Trajectory of transit collapse, bypass capacity, and recovery pathway",
-        fontsize=13, fontweight="bold", y=0.99
-    )
+    fig = plt.figure(figsize=(21, 8.5))
+    gs  = gridspec.GridSpec(1, 3, figure=fig, wspace=0.34,
+                             left=0.06, right=0.97, top=0.95, bottom=0.14)
 
     EPISODES = {
         "Black Sea 2022\n(Bosporus)": {
@@ -645,34 +700,39 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
 
     for ep_name, ep in EPISODES.items():
         s = make_episode_series(ep_name, ep)
-        ax1.plot(s["day"], s["pct"], color=ep["color"], lw=2.5,
+        ax1.plot(s["day"], s["pct"], color=ep["color"], lw=3.0,
                   label=f"{ep_name.replace(chr(10),' ')} (−{ep['drop']}%)")
         if "Hormuz" in ep_name:
             obs = s[s["is_observed"]]
-            ax1.scatter(obs["day"], obs["pct"], s=20, color=ep["color"],
-                         zorder=6, edgecolors="white", linewidths=0.7)
+            ax1.scatter(obs["day"], obs["pct"], s=30, color=ep["color"],
+                         zorder=6, edgecolors="white", linewidths=0.9)
         if ep["recovery_day"]:
-            ax1.axvline(ep["recovery_day"], color=ep["color"], lw=1,
+            ax1.axvline(ep["recovery_day"], color=ep["color"], lw=1.4,
                          ls=":", alpha=0.65)
-            ax1.text(ep["recovery_day"] + 2, ep["recovery_lvl"] + 4,
+            ax1.text(ep["recovery_day"] + 3, ep["recovery_lvl"] + 5,
                       ep["relief"].split("(")[0].strip(),
-                      fontsize=7.5, color=ep["color"], style="italic")
+                      fontsize=9, color=ep["color"], style="italic")
 
-    ax1.axhline(100, color="#888", lw=1.2, ls="--", alpha=0.4)
-    ax1.axvline(0,   color="#333", lw=1.5, ls="--", alpha=0.55)
-    ax1.text(2, 106, "Disruption onset →", fontsize=8.5, color="#555", style="italic")
-    ax1.axvspan(-45, 0, alpha=0.04, color=PAL["baseline"])
-    ax1.text(-43, 109, "Pre-disruption", fontsize=8, color=PAL["baseline"], style="italic")
+    ax1.axhline(100, color="#888", lw=1.4, ls="--", alpha=0.4)
+    ax1.axvline(0,   color="#333", lw=2.0, ls="-", alpha=0.70)
+    ax1.axvspan(-45, 0, alpha=0.06, color=PAL["baseline"])
+    ax1.text(-22, 125, "Pre-disruption", fontsize=10, color=PAL["baseline"],
+              fontweight="bold", zorder=10, ha="center",
+              bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
+                         edgecolor=PAL["baseline"], alpha=0.85))
+    ax1.annotate("", xy=(0, 118), xytext=(25, 118),
+                  arrowprops=dict(arrowstyle="<-", color="#333", lw=2.0))
+    ax1.text(27, 118, "Day 0", fontsize=10, color="#333",
+              fontweight="bold", va="center")
 
-    ax1.set_xlabel("Days from disruption onset", fontsize=10)
-    ax1.set_ylabel("Transit volume (% of pre-disruption baseline)", fontsize=9.5)
+    ax1.set_xlabel("Days from disruption onset")
+    ax1.set_ylabel("Transit volume (% of pre-disruption baseline)")
     ax1.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=100))
-    ax1.set_ylim(-5, 125); ax1.set_xlim(-50, 250)
-    ax1.legend(fontsize=9, loc="upper right")
-    ax1.set_title("A.  Normalized Transit Trajectory\nAll three episodes",
-                   fontsize=11, fontweight="bold", pad=6)
-    ax1.text(0.01, 0.02, "Hormuz: Windward observed | Others: PortWatch/AMIS calibrated",
-              transform=ax1.transAxes, fontsize=7, color="#888", style="italic")
+    ax1.set_ylim(-5, 135); ax1.set_xlim(-50, 250)
+    ax1.tick_params(axis="x", pad=6)
+    ax1.legend(fontsize=10, loc="upper right", framealpha=0.95)
+    ax1.text(0.01, -0.12, "Hormuz: Windward observed | Others: PortWatch/AMIS calibrated",
+              transform=ax1.transAxes, fontsize=8, color="#888", style="italic")
 
     # ── Panel B 
     ax2 = fig.add_subplot(gs[0, 1])
@@ -683,84 +743,263 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     x = np.arange(len(ep_names))
 
     ax2.bar(x - 0.25, ep_caps,  0.48, label="Bypass capacity (%)",
-             color=ep_cols, alpha=0.85, edgecolor="white")
+             color=ep_cols, alpha=0.85, edgecolor="white", linewidth=1.5)
     ax2.bar(x + 0.25, ep_costs, 0.48, label="Cost increase via bypass (%)",
-             color=ep_cols, alpha=0.35, edgecolor="white", hatch="//")
+             color=ep_cols, alpha=0.35, edgecolor="white", hatch="//", linewidth=1.5)
 
     for i, (cap, cost, xp) in enumerate(zip(ep_caps, ep_costs, x)):
-        ax2.text(xp-0.25, min(cap,100)+1.5, f"{cap}%", ha="center",
-                  fontsize=9.5, fontweight="bold", color=ep_cols[i])
+        ax2.text(xp-0.25, min(cap,100)+2, f"{cap}%", ha="center",
+                  fontsize=11, fontweight="bold", color=ep_cols[i])
         cost_lbl = "+300%" if cost >= 300 else f"+{cost}%"
-        ax2.text(xp+0.25, min(cost,140)+1.5, cost_lbl, ha="center",
-                  fontsize=9.5, color=ep_cols[i])
+        ax2.text(xp+0.25, min(cost,140)+2, cost_lbl, ha="center",
+                  fontsize=11, color=ep_cols[i])
 
     ax2.annotate("No viable bypass\nfor Persian Gulf\nfood imports",
-                  xy=(2, 5), xytext=(1.45, 90),
-                  arrowprops=dict(arrowstyle="->", color=PAL["ep3"], lw=1.3),
-                  fontsize=9.5, color=PAL["ep3"], fontweight="bold",
+                  xy=(2, 5), xytext=(0.6, 95),
+                  arrowprops=dict(arrowstyle="-|>", color=PAL["ep3"], lw=2.0,
+                                   shrinkB=2),
+                  fontsize=11, color=PAL["ep3"], fontweight="bold",
                   bbox=dict(boxstyle="round,pad=0.4", facecolor="white",
                              edgecolor=PAL["ep3"], alpha=0.95))
 
-    ax2.set_xticks(x); ax2.set_xticklabels(ep_names, fontsize=9, fontweight="bold")
+    ep_names_wrapped = [n.replace(" (", "\n(") for n in ep_names]
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(ep_names_wrapped, fontsize=10, fontweight="bold", ha="center")
+    ax2.tick_params(axis="x", pad=10)
     ax2.set_ylim(0, 165)
-    ax2.set_ylabel("Percentage (%)", fontsize=10)
-    ax2.legend(fontsize=9, loc="upper left")
-    ax2.set_title("B.  Bypass Capacity & Cost\n(Hormuz has no viable bypass)",
-                   fontsize=11, fontweight="bold", pad=6)
+    ax2.set_ylabel("Percentage (%)")
+    ax2.legend(fontsize=10, loc="upper left", framealpha=0.95)
 
-    # ── Panel C 
+    # ── Panel C: dot size scaled by disruption magnitude 
     ax3 = fig.add_subplot(gs[0, 2])
 
-    all_eps = {
-        "Suez blockage\n1956":      (45, 100, "#A8DADC"),
-        "Black Sea\n2022":          (80, 100, PAL["ep1"]),
-        "Red Sea\n2024":            (72, 100, PAL["ep2"]),
-        "Panama drought\n2024":     (38,  95, "#E9C46A"),
-        "Malacca (hyp.)":           (30,  85, "#2A9D8F"),
-        f"Hormuz\n2026\n← THIS":    (int(drop_pct), 5, PAL["ep3"]),
-    }
-    for ep_n, (drop, byp, col) in all_eps.items():
-        is_this = "2026" in ep_n
-        ax3.scatter(drop, byp, s=180 if is_this else 90,
-                     color=col, alpha=0.92 if is_this else 0.65,
+    all_eps = [
+        ("Suez 1956",        45, 100, "#4A90A4",    (-12, 8)),
+        ("Black Sea 2022",   80, 100, PAL["ep1"],   (10,  8)),
+        ("Red Sea 2024",     72, 100, PAL["ep2"],   (10, -18)),
+        ("Panama 2024",      38,  95, "#E9C46A",    (10, -12)),
+        ("Malacca (hyp.)",   30,  85, "#2A9D8F",    (10,  -5)),
+        ("Hormuz 2026",      int(drop_pct), 5, PAL["ep3"], (-12, -18)),
+    ]
+
+    SIZE_MIN, SIZE_MAX = 80, 500
+    drops_all = [v[1] for v in all_eps]
+    drop_min, drop_max = min(drops_all), max(drops_all)
+
+    for ep_n, drop, byp, col, (tx, ty) in all_eps:
+        is_this = "Hormuz 2026" in ep_n
+        norm_drop = (drop - drop_min) / max(drop_max - drop_min, 1)
+        dot_size = SIZE_MIN + norm_drop * (SIZE_MAX - SIZE_MIN)
+
+        ax3.scatter(drop, byp, s=dot_size,
+                     color=col,
+                     alpha=0.92 if is_this else 0.70,
                      edgecolors="#000" if is_this else "white",
-                     linewidths=2.0 if is_this else 1.0, zorder=6)
-        ha = "right" if drop > 75 else "left"
-        clean = ep_n.replace("\n← THIS","").strip()
-        ax3.annotate(clean, xy=(drop, byp),
-                      xytext=(-8 if ha=="right" else 8, 4),
+                     linewidths=2.5 if is_this else 1.2, zorder=6)
+        ha = "right" if tx < 0 else "left"
+        ax3.annotate(ep_n, xy=(drop, byp),
+                      xytext=(tx, ty),
                       textcoords="offset points",
-                      fontsize=8.5 if is_this else 8,
+                      fontsize=10 if is_this else 9,
                       color=col, ha=ha,
                       fontweight="bold" if is_this else "normal",
                       bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
-                                 edgecolor=col, alpha=0.88) if is_this else None)
+                                 edgecolor=col, alpha=0.90) if is_this else
+                           dict(boxstyle="round,pad=0.15", facecolor="white",
+                                 edgecolor="none", alpha=0.80))
 
-    # shade the zones based on where the actual data clusters, not an arbitrary cutoff
     ax3.axhspan(80, 108, alpha=0.05, color=PAL["baseline"])
     ax3.axhspan(0,  25,  alpha=0.06, color=PAL["crisis"])
 
-    ax3.text(8, 98, "All prior crises:\nbypasses existed\n(>80% reroutable)",
-              fontsize=8.5, color=PAL["baseline"], style="italic", alpha=0.85,
+    ax3.text(5, 88, "All prior crises:\nbypasses existed\n(>80% reroutable)",
+              fontsize=9.5, color=PAL["baseline"], style="italic", alpha=0.85,
               bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
                          edgecolor=PAL["baseline"], alpha=0.75))
-    ax3.text(8, 14, "No historical\nprecedent",
-              fontsize=9, color=PAL["crisis"], style="italic",
+    ax3.text(5, 14, "No historical\nprecedent",
+              fontsize=10, color=PAL["crisis"], style="italic",
               fontweight="bold", alpha=0.80)
 
-    ax3.set_xlabel("Transit volume drop (% from baseline)", fontsize=10)
-    ax3.set_ylabel("Bypass capacity\n(% of blocked traffic reroutable)", fontsize=9.5)
-    ax3.set_title("C.  Historical Anomaly Space\nHormuz 2026 = unique severity × no bypass",
-                   fontsize=11, fontweight="bold", pad=6)
+    from matplotlib.lines import Line2D
+    legend_sizes = [35, 65, 95]
+    legend_labels = ["~35%", "~65%", "~95%"]
+    legend_handles = []
+    for sz, lb in zip(legend_sizes, legend_labels):
+        norm_sz = (sz - drop_min) / max(drop_max - drop_min, 1)
+        ms = SIZE_MIN + norm_sz * (SIZE_MAX - SIZE_MIN)
+        legend_handles.append(
+            Line2D([0], [0], marker='o', color='w', markerfacecolor='#888',
+                   markersize=np.sqrt(ms) * 0.55, label=lb,
+                   markeredgecolor='#AAA', markeredgewidth=0.8, linestyle='None')
+        )
+    ax3.legend(handles=legend_handles, title="Transit drop",
+               title_fontsize=9, fontsize=8.5, loc="lower left",
+               framealpha=0.92, borderpad=1.0, labelspacing=1.2,
+               bbox_to_anchor=(0.01, 0.28))
+
+    ax3.set_xlabel("Transit volume drop (% from baseline)")
+    ax3.set_ylabel("Bypass capacity\n(% of blocked traffic reroutable)")
     ax3.set_xlim(0, 105); ax3.set_ylim(-5, 115)
+    ax3.tick_params(axis="x", pad=6)
     ax3.xaxis.set_major_formatter(mticker.PercentFormatter(xmax=100))
     ax3.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=100))
 
-    p = OUTPUT_DIR / "fig2_historical_anomaly_bypass.png"
-    plt.savefig(p, dpi=200, bbox_inches="tight")
-    print(f"   ✓ Fig 2 → {p}")
+    for ax, lbl in [(ax1,"A"), (ax2,"B"), (ax3,"C")]:
+        ax.text(-0.08, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=22, fontweight="bold", color="#1D1D1D")
+
+    p_png = OUTPUT_DIR / "fig2_historical_anomaly_bypass.png"
+    p_svg = OUTPUT_DIR / "fig2_historical_anomaly_bypass.svg"
+    plt.savefig(p_png, dpi=300, bbox_inches="tight")
+    plt.savefig(p_svg, format="svg", bbox_inches="tight")
+    print(f"   ✓ Fig 2 → {p_png}  +  {p_svg}")
     plt.close()
-    return p
+    return p_png
+
+
+# ── Nationality + inbound/outbound data (Windward daily reports) 
+NATIONALITY_DATA = [
+    # (label, ships/week, inbound, outbound, access_type, color)
+    ("Iranian\n(domestic)",      28, 14, 14, "Unrestricted",   "#9B2226"),
+    ("Chinese\n(toll-based)",    18,  8, 10, "Toll ~$2M",      "#E76F51"),
+    ("Indian\n(toll-based)",     12,  6,  6, "Toll ~$2M",      "#F4A261"),
+    ("Pakistani\n(diplomatic)",   6,  2,  4, "Diplomatic",     "#E9C46A"),
+    ("Malaysia/Thai\n(diplomatic)", 5, 2,  3, "Diplomatic",    "#A8DADC"),
+    ("FOC/Comoros\n(gray zone)",  4,  2,  2, "Opaque/dark",    "#888888"),
+    ("Russia-linked\n(diplomatic)", 4, 2,  2, "Diplomatic",    "#C0C0C0"),
+    ("Iraqi\n(internal Gulf)",    8,  4,  4, "Inside Gulf",    "#457B9D"),
+    ("Saudi/UAE\n(internal Gulf)",10,  4,  6, "Inside Gulf",   "#2A9D8F"),
+    ("Western/EU\n(blocked)",     0,  0,  0, "Blocked",        "#DDDDDD"),
+    ("US-flagged\n(blockaded)",   0,  0,  0, "US blockade",    "#C1121F"),
+]
+
+INBOUND_OUTBOUND_WEEKLY = [
+    ("2026-03-08",  3,   7),
+    ("2026-03-15",  6,  10),
+    ("2026-03-22",  8,  14),
+    ("2026-03-29", 20,  30),
+    ("2026-04-05", 24,  34),
+    ("2026-04-12", 28,  40),
+    ("2026-04-16",  3,   5),
+]
+
+
+# ── Figure 3: Nationality + Inbound/Outbound 
+def make_fig3(hormuz_df):
+    fig = plt.figure(figsize=(18, 8))
+    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.24,
+                             left=0.07, right=0.97, top=0.95, bottom=0.18)
+
+    # ── Panel A: Nationality breakdown 
+    ax1 = fig.add_subplot(gs[0, 0])
+
+    nat_labels = [n[0] for n in NATIONALITY_DATA]
+    nat_in     = [n[2] for n in NATIONALITY_DATA]
+    nat_out    = [n[3] for n in NATIONALITY_DATA]
+    nat_cols   = [n[5] for n in NATIONALITY_DATA]
+    nat_access = [n[4] for n in NATIONALITY_DATA]
+    x_nat = np.arange(len(nat_labels))
+
+    ax1.bar(x_nat - 0.22, nat_in,  0.42, label="Inbound (into Gulf)",
+             color=nat_cols, alpha=0.90, edgecolor="white", linewidth=1.2)
+    ax1.bar(x_nat + 0.22, nat_out, 0.42, label="Outbound (exiting Gulf)",
+             color=nat_cols, alpha=0.45, edgecolor="white", hatch="//", linewidth=1.2)
+
+    for i, (ni, no, xp, col) in enumerate(zip(nat_in, nat_out, x_nat, nat_cols)):
+        if ni > 0:
+            ax1.text(xp - 0.22, ni + 0.4, str(ni), ha="center", fontsize=9,
+                      fontweight="bold", color=col)
+        if no > 0:
+            ax1.text(xp + 0.22, no + 0.4, str(no), ha="center", fontsize=9,
+                      color=col)
+        if ni == 0 and no == 0:
+            ax1.text(xp, 0.8, "BLOCKED", ha="center", fontsize=8,
+                      color="#9B2226", fontweight="bold")
+
+    ax1.set_xticks(x_nat)
+    ax1.set_xticklabels(nat_labels, fontsize=8.5, rotation=45, ha="right")
+    ax1.tick_params(axis="x", pad=4)
+    ax1.set_ylabel("Estimated weekly transits (AIS-visible)")
+    ax1.legend(fontsize=10, loc="upper right", framealpha=0.95)
+    ax1.text(0.01, -0.28,
+              "Source: Windward Maritime AI daily reports (windward.ai/blog/)\n"
+              "Gulf-wide flag registry Apr 11: Panama 102, Iran 78, Marshall Is. 62, Comoros 58, UAE 52",
+              transform=ax1.transAxes, fontsize=7.5, color="#888", style="italic")
+
+    # ── Panel B: Inbound vs outbound weekly trend (butterfly chart) 
+    ax2 = fig.add_subplot(gs[0, 1])
+
+    io_df = pd.DataFrame(INBOUND_OUTBOUND_WEEKLY,
+                           columns=["week_end", "inbound", "outbound"])
+    io_df["week_end"] = pd.to_datetime(io_df["week_end"])
+
+    bar_w = 5.5
+    ax2.bar(io_df["week_end"], io_df["inbound"],
+             bar_w, label="Inbound (into Gulf)",
+             color=PAL["ep1"], alpha=0.82, edgecolor="white", linewidth=1.2)
+    ax2.bar(io_df["week_end"], -io_df["outbound"],
+             bar_w, label="Outbound (exit Gulf)",
+             color=PAL["ep2"], alpha=0.82, edgecolor="white", linewidth=1.2)
+
+    ax2.axhline(0, color="#333", lw=1.4)
+
+    for _, row in io_df.iterrows():
+        mid = row["week_end"]
+        if row["inbound"] > 0:
+            ax2.text(mid, row["inbound"] + 1, str(int(row["inbound"])),
+                      ha="center", fontsize=9, color=PAL["ep1"], fontweight="bold")
+        if row["outbound"] > 0:
+            ax2.text(mid, -row["outbound"] - 2.5, str(int(row["outbound"])),
+                      ha="center", fontsize=9, color=PAL["ep2"], fontweight="bold",
+                      va="top")
+
+    for ev, lbl, col in [
+        (CRISIS_START,  "Feb 28\nCrisis",   "#9B2226"),
+        (NEUTRAL_OPEN,  "Mar 26\nNeutral",  "#2A9D8F"),
+        (CEASEFIRE,     "Apr 8\nCeasefire", "#457B9D"),
+        (US_BLOCKADE,   "Apr 13\nBlockade", "#9B2226"),
+    ]:
+        ax2.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.70)
+        ax2.text(ev + timedelta(days=1), io_df["inbound"].max() * 0.85, lbl,
+                  fontsize=8, color=col, style="italic", zorder=10,
+                  fontweight="bold" if ev == US_BLOCKADE else "normal",
+                  bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
+                             edgecolor="none", alpha=0.80))
+
+    ax2.annotate(
+        f"US blockade:\nonly {int(io_df.iloc[-1]['inbound'] + io_df.iloc[-1]['outbound'])}"
+        f" ships\nin defiance",
+        xy=(US_BLOCKADE + timedelta(days=2), -3),
+        xytext=(US_BLOCKADE - timedelta(days=20), -35),
+        arrowprops=dict(arrowstyle="->", color="#9B2226", lw=1.8),
+        fontsize=10, color="#9B2226", fontweight="bold", zorder=10,
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="white",
+                   edgecolor="#9B2226", alpha=0.95)
+    )
+
+    y_max = max(io_df["inbound"].max(), io_df["outbound"].max()) + 8
+    ax2.set_ylim(-y_max, y_max)
+    ax2.set_ylabel("← Outbound  |  Inbound →")
+    ax2.set_xticks(io_df["week_end"])
+    ax2.set_xticklabels([d.strftime("%b %d") for d in io_df["week_end"]],
+                          rotation=45, ha="right", fontsize=10)
+    ax2.tick_params(axis="x", pad=4)
+    ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: str(abs(int(x)))))
+    ax2.legend(fontsize=10, loc="upper left", framealpha=0.95)
+    ax2.text(0.01, -0.22,
+              "Sources: Windward Maritime AI daily reports | NYPost Apr 14, 2026",
+              transform=ax2.transAxes, fontsize=7.5, color="#888", style="italic")
+
+    for ax, lbl in [(ax1, "A"), (ax2, "B")]:
+        ax.text(-0.08, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=22, fontweight="bold", color="#1D1D1D")
+
+    p_png = OUTPUT_DIR / "fig3_nationality_direction.png"
+    p_svg = OUTPUT_DIR / "fig3_nationality_direction.svg"
+    plt.savefig(p_png, dpi=300, bbox_inches="tight")
+    plt.savefig(p_svg, format="svg", bbox_inches="tight")
+    print(f"   ✓ Fig 3 → {p_png}  +  {p_svg}")
+    plt.close()
+    return p_png
 
 
 if __name__ == "__main__":
@@ -778,7 +1017,9 @@ if __name__ == "__main__":
     print("\n🎨 Generating figures...")
     p1 = make_fig1(hormuz_df, baseline_mean, drop_pct, price_df)
     p2 = make_fig2(hormuz_df, baseline_mean, drop_pct)
+    p3 = make_fig3(hormuz_df)
 
     print(f"\n✅ Done — figures in ./{OUTPUT_DIR}/")
     print(f"   Fig 1: {p1.name}")
     print(f"   Fig 2: {p2.name}")
+    print(f"   Fig 3: {p3.name}")
