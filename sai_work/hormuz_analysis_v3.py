@@ -503,15 +503,17 @@ def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
                          edgecolor="none", alpha=0.85))
 
     events = [
-        (CRISIS_START, "Epic Fury",    "#9B2226", 0.92),
-        (IRGC_CLOSURE, "IRGC closes",  "#C1121F", 0.72),
-        (NEUTRAL_OPEN, "Neutral ✓",    "#2A9D8F", 0.45),
-        (US_BLOCKADE,  "US BLOCKADE",  "#9B2226", 0.85),
+        (CRISIS_START, "Epic Fury",    "#9B2226", 0.92,  1),
+        (IRGC_CLOSURE, "IRGC closes",  "#C1121F", 0.72,  1),
+        (NEUTRAL_OPEN, "Neutral ✓",    "#2A9D8F", 0.45,  1),
+        (US_BLOCKADE,  "US\nBLOCKADE", "#9B2226", 0.85, -1),
     ]
-    for ev, lbl, col, yrel in events:
+    for ev, lbl, col, yrel, side in events:
         ax1.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.75)
-        ax1.text(ev + timedelta(days=1), baseline_mean * yrel, lbl,
-                  fontsize=11, color=col, style="italic", zorder=10,
+        offset = timedelta(days=1) if side > 0 else timedelta(days=-1)
+        ha = "left" if side > 0 else "right"
+        ax1.text(ev + offset, baseline_mean * yrel, lbl,
+                  fontsize=11, color=col, style="italic", zorder=10, ha=ha,
                   fontweight="bold" if ev == US_BLOCKADE else "normal",
                   bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
                              edgecolor="none", alpha=0.85))
@@ -755,10 +757,10 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
                   fontsize=15, color=ep_cols[i])
 
     ax2.annotate("No viable bypass\nfor Persian Gulf\nfood imports",
-                  xy=(2, 5), xytext=(0.6, 95),
+                  xy=(2, 5), xytext=(1.2, 125),
                   arrowprops=dict(arrowstyle="-|>", color=PAL["ep3"], lw=2.0,
                                    shrinkB=2),
-                  fontsize=14, color=PAL["ep3"], fontweight="bold",
+                  fontsize=13, color=PAL["ep3"], fontweight="bold",
                   bbox=dict(boxstyle="round,pad=0.4", facecolor="white",
                              edgecolor=PAL["ep3"], alpha=0.95))
 
@@ -775,9 +777,9 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax3 = fig.add_subplot(gs[0, 2])
 
     all_eps = [
-        ("Suez 1956",        45, 100, "#4A90A4",    (-12, -16)),
+        ("Suez 1956",        45, 100, "#4A90A4",    (-12, 10)),
         ("Black Sea 2022",   80, 100, PAL["ep1"],   (10,  10)),
-        ("Red Sea 2024",     72, 100, PAL["ep2"],   (10, -20)),
+        ("Red Sea 2024",     72, 100, PAL["ep2"],   (-14, -22)),
         ("Panama 2024",      38,  95, "#E9C46A",    (-12, -14)),
         ("Malacca (hyp.)",   30,  85, "#2A9D8F",    (10,  -5)),
         ("Hormuz 2026",      int(drop_pct), 5, PAL["ep3"], (-12, -18)),
@@ -812,8 +814,8 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax3.axhspan(80, 108, alpha=0.05, color=PAL["baseline"])
     ax3.axhspan(0,  25,  alpha=0.06, color=PAL["crisis"])
 
-    ax3.text(3, 75, "All prior crises:\nbypasses existed\n(>80% reroutable)",
-              fontsize=12, color=PAL["baseline"], style="italic", alpha=0.85,
+    ax3.text(3, 60, "All prior crises:\nbypasses existed\n(>80% reroutable)",
+              fontsize=11, color=PAL["baseline"], style="italic", alpha=0.85,
               bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
                          edgecolor=PAL["baseline"], alpha=0.75))
     ax3.text(5, 14, "No historical\nprecedent",
@@ -913,7 +915,8 @@ def make_fig3(hormuz_df):
             ax1.text(xp + 0.22, no + 0.4, str(no), ha="center", fontsize=13,
                       color=col)
         if ni == 0 and no == 0:
-            ax1.text(xp, 0.8, "BLOCKED", ha="center", fontsize=12,
+            y_blk = 1.4 if "US" in nat_labels[i] else 0.5
+            ax1.text(xp, y_blk, "BLOCKED", ha="center", fontsize=11,
                       color="#9B2226", fontweight="bold")
 
     ax1.set_xticks(x_nat)
@@ -955,9 +958,9 @@ def make_fig3(hormuz_df):
 
     ev_labels = [
         (CRISIS_START,  "Crisis",    "#9B2226",  0.95),
-        (NEUTRAL_OPEN,  "Neutral",   "#2A9D8F",  0.80),
+        (NEUTRAL_OPEN,  "Neutral",   "#2A9D8F",  1.10),
         (CEASEFIRE,     "Ceasefire", "#457B9D",  0.95),
-        (US_BLOCKADE,   "Blockade",  "#9B2226",  0.80),
+        (US_BLOCKADE,   "Blockade",  "#9B2226",  0.75),
     ]
     for ev, lbl, col, yrel in ev_labels:
         ax2.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.70)
@@ -971,9 +974,9 @@ def make_fig3(hormuz_df):
         f"US blockade:\nonly {int(io_df.iloc[-1]['inbound'] + io_df.iloc[-1]['outbound'])}"
         f" ships\nin defiance",
         xy=(US_BLOCKADE + timedelta(days=2), -3),
-        xytext=(US_BLOCKADE - timedelta(days=20), -35),
+        xytext=(pd.Timestamp("2026-03-12"), -32),
         arrowprops=dict(arrowstyle="->", color="#9B2226", lw=1.8),
-        fontsize=14, color="#9B2226", fontweight="bold", zorder=10,
+        fontsize=13, color="#9B2226", fontweight="bold", zorder=10,
         bbox=dict(boxstyle="round,pad=0.35", facecolor="white",
                    edgecolor="#9B2226", alpha=0.95)
     )
