@@ -65,12 +65,12 @@ PAL = {
 plt.rcParams.update({
     "font.family": "sans-serif",
     "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
-    "font.size": 18,
-    "axes.titlesize": 20,
+    "font.size": 16,
+    "axes.titlesize": 18,
     "axes.titleweight": "bold",
-    "axes.labelsize": 18,
+    "axes.labelsize": 16,
     "axes.labelweight": "bold",
-    "axes.linewidth": 1.6,
+    "axes.linewidth": 1.5,
     "figure.facecolor": "white",
     "axes.facecolor": "#FAFAFA",
     "axes.grid": True,
@@ -82,14 +82,14 @@ plt.rcParams.update({
     "axes.spines.right": False,
     "legend.framealpha": 0.95,
     "legend.edgecolor": "#CCCCCC",
-    "legend.fontsize": 14,
-    "xtick.labelsize": 15,
-    "ytick.labelsize": 15,
+    "legend.fontsize": 12,
+    "xtick.labelsize": 13,
+    "ytick.labelsize": 13,
     "xtick.major.width": 1.4,
     "ytick.major.width": 1.4,
     "xtick.major.size": 6,
     "ytick.major.size": 6,
-    "lines.linewidth": 2.6,
+    "lines.linewidth": 2.4,
     "savefig.dpi": 300,
     "savefig.bbox": "tight",
     "savefig.facecolor": "white",
@@ -467,9 +467,9 @@ def build_prices():
 
 # ── Figure 1: Transit + Fertilizer + Wheat 
 def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
-    fig = plt.figure(figsize=(12, 5.5))
-    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.28,
-                             left=0.10, right=0.95, top=0.93, bottom=0.20)
+    fig = plt.figure(figsize=(15, 7))
+    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.25,
+                             left=0.08, right=0.96, top=0.94, bottom=0.16)
 
     # ── Panel A 
     ax1 = fig.add_subplot(gs[0, 0])
@@ -503,18 +503,18 @@ def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
                          edgecolor="none", alpha=0.85))
 
     events = [
-        (CRISIS_START, "Feb 28\nEpic Fury",  "#9B2226", 0.88),
-        (IRGC_CLOSURE, "Mar 2\nIRGC closes", "#C1121F", 0.65),
-        (NEUTRAL_OPEN, "Mar 26\nNeutral ✓",  "#2A9D8F", 0.42),
-        (US_BLOCKADE,  "Apr 13\nUS BLOCKADE", "#9B2226", 0.82),
+        (CRISIS_START, "Epic Fury",    "#9B2226", 0.92),
+        (IRGC_CLOSURE, "IRGC closes",  "#C1121F", 0.72),
+        (NEUTRAL_OPEN, "Neutral ✓",    "#2A9D8F", 0.45),
+        (US_BLOCKADE,  "US BLOCKADE",  "#9B2226", 0.85),
     ]
     for ev, lbl, col, yrel in events:
         ax1.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.75)
         ax1.text(ev + timedelta(days=1), baseline_mean * yrel, lbl,
-                  fontsize=12, color=col, style="italic", zorder=10,
+                  fontsize=11, color=col, style="italic", zorder=10,
                   fontweight="bold" if ev == US_BLOCKADE else "normal",
                   bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
-                             edgecolor="none", alpha=0.80))
+                             edgecolor="none", alpha=0.85))
 
     nadir_mask = (hormuz_df["date"] >= IRGC_CLOSURE) & (hormuz_df["date"] < NEUTRAL_OPEN)
     nadir_val  = hormuz_df.loc[nadir_mask, "transit_vessels"].mean()
@@ -540,8 +540,8 @@ def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
 
     src_str = (f"PortWatch ArcGIS (baseline) + "
                f"{hormuz_df.attrs.get('src_crisis','Windward')} (crisis)")
-    ax1.text(0.01, -0.22, f"Source: {src_str[:80]}",
-              transform=ax1.transAxes, fontsize=10, color="#888", style="italic")
+    ax1.text(0.01, -0.18, f"Source: {src_str[:80]}",
+              transform=ax1.transAxes, fontsize=9, color="#888", style="italic")
 
     # ── Panel B 
     ax2  = fig.add_subplot(gs[0, 1])
@@ -628,15 +628,15 @@ def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
     ax2.tick_params(axis="x", pad=4)
 
     ax2.legend(handles=[l_urea, l_nola, l_wheat],
-                loc="upper left", fontsize=13, framealpha=0.95)
-    ax2.text(0.01, -0.22,
+                loc="upper left", fontsize=11, framealpha=0.95)
+    ax2.text(0.01, -0.18,
               f"Urea: {price_df.attrs['urea_src'][:50]}\n"
               f"Wheat: {price_df.attrs['wheat_src'][:50]}",
-              transform=ax2.transAxes, fontsize=10, color="#888", style="italic")
+              transform=ax2.transAxes, fontsize=9, color="#888", style="italic")
 
     for ax, lbl in [(ax1,"A"), (ax2,"B")]:
-        ax.text(-0.10, 1.05, lbl, transform=ax.transAxes,
-                 fontsize=28, fontweight="bold", color="#1D1D1D")
+        ax.text(-0.09, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=24, fontweight="bold", color="#1D1D1D")
 
     p_png = OUTPUT_DIR / "fig1_transit_fertilizer_wheat.png"
     p_svg = OUTPUT_DIR / "fig1_transit_fertilizer_wheat.svg"
@@ -649,9 +649,9 @@ def make_fig1(hormuz_df, baseline_mean, drop_pct, price_df):
 
 # ── Figure 2: Historical Anomaly + Bypass 
 def make_fig2(hormuz_df, baseline_mean, drop_pct):
-    fig = plt.figure(figsize=(14, 5.5))
-    gs  = gridspec.GridSpec(1, 3, figure=fig, wspace=0.42,
-                             left=0.07, right=0.97, top=0.93, bottom=0.18)
+    fig = plt.figure(figsize=(19, 7.5))
+    gs  = gridspec.GridSpec(1, 3, figure=fig, wspace=0.35,
+                             left=0.06, right=0.97, top=0.94, bottom=0.14)
 
     EPISODES = {
         "Black Sea 2022\n(Bosporus)": {
@@ -716,7 +716,7 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax1.axhline(100, color="#888", lw=1.4, ls="--", alpha=0.4)
     ax1.axvline(0,   color="#333", lw=2.0, ls="-", alpha=0.70)
     ax1.axvspan(-45, 0, alpha=0.06, color=PAL["baseline"])
-    ax1.text(-22, 130, "Pre-disruption", fontsize=13, color=PAL["baseline"],
+    ax1.text(-35, 115, "Pre-\ndisruption", fontsize=12, color=PAL["baseline"],
               fontweight="bold", zorder=10, ha="center",
               bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
                          edgecolor=PAL["baseline"], alpha=0.85))
@@ -730,9 +730,8 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax1.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=100))
     ax1.set_ylim(-5, 135); ax1.set_xlim(-50, 250)
     ax1.tick_params(axis="x", pad=6)
-    ax1.legend(fontsize=11, loc="center right", framealpha=0.95,
-                bbox_to_anchor=(1.0, 0.55))
-    ax1.text(0.01, -0.16, "Hormuz: Windward observed | Others: PortWatch/AMIS calibrated",
+    ax1.legend(fontsize=11, loc="upper right", framealpha=0.95)
+    ax1.text(0.01, -0.14, "Hormuz: Windward observed | Others: PortWatch/AMIS calibrated",
               transform=ax1.transAxes, fontsize=9, color="#888", style="italic")
 
     # ── Panel B 
@@ -765,8 +764,8 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
 
     ep_names_wrapped = [n.replace(" (", "\n(") for n in ep_names]
     ax2.set_xticks(x)
-    ax2.set_xticklabels(ep_names_wrapped, fontsize=11, fontweight="bold",
-                          ha="right", rotation=25)
+    ax2.set_xticklabels(ep_names_wrapped, fontsize=12, fontweight="bold",
+                          ha="right", rotation=30)
     ax2.tick_params(axis="x", pad=6)
     ax2.set_ylim(0, 165)
     ax2.set_ylabel("Percentage (%)")
@@ -776,10 +775,10 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax3 = fig.add_subplot(gs[0, 2])
 
     all_eps = [
-        ("Suez 1956",        45, 100, "#4A90A4",    (-12, 8)),
-        ("Black Sea 2022",   80, 100, PAL["ep1"],   (10,  8)),
-        ("Red Sea 2024",     72, 100, PAL["ep2"],   (10, -18)),
-        ("Panama 2024",      38,  95, "#E9C46A",    (10, -12)),
+        ("Suez 1956",        45, 100, "#4A90A4",    (-12, -16)),
+        ("Black Sea 2022",   80, 100, PAL["ep1"],   (10,  10)),
+        ("Red Sea 2024",     72, 100, PAL["ep2"],   (10, -20)),
+        ("Panama 2024",      38,  95, "#E9C46A",    (-12, -14)),
         ("Malacca (hyp.)",   30,  85, "#2A9D8F",    (10,  -5)),
         ("Hormuz 2026",      int(drop_pct), 5, PAL["ep3"], (-12, -18)),
     ]
@@ -813,8 +812,8 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax3.axhspan(80, 108, alpha=0.05, color=PAL["baseline"])
     ax3.axhspan(0,  25,  alpha=0.06, color=PAL["crisis"])
 
-    ax3.text(5, 88, "All prior crises:\nbypasses existed\n(>80% reroutable)",
-              fontsize=13, color=PAL["baseline"], style="italic", alpha=0.85,
+    ax3.text(3, 75, "All prior crises:\nbypasses existed\n(>80% reroutable)",
+              fontsize=12, color=PAL["baseline"], style="italic", alpha=0.85,
               bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
                          edgecolor=PAL["baseline"], alpha=0.75))
     ax3.text(5, 14, "No historical\nprecedent",
@@ -846,8 +845,8 @@ def make_fig2(hormuz_df, baseline_mean, drop_pct):
     ax3.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=100))
 
     for ax, lbl in [(ax1,"A"), (ax2,"B"), (ax3,"C")]:
-        ax.text(-0.10, 1.05, lbl, transform=ax.transAxes,
-                 fontsize=28, fontweight="bold", color="#1D1D1D")
+        ax.text(-0.08, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=24, fontweight="bold", color="#1D1D1D")
 
     p_png = OUTPUT_DIR / "fig2_historical_anomaly_bypass.png"
     p_svg = OUTPUT_DIR / "fig2_historical_anomaly_bypass.svg"
@@ -887,9 +886,9 @@ INBOUND_OUTBOUND_WEEKLY = [
 
 # ── Figure 3: Nationality + Inbound/Outbound 
 def make_fig3(hormuz_df):
-    fig = plt.figure(figsize=(12, 5.5))
-    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.30,
-                             left=0.09, right=0.97, top=0.93, bottom=0.22)
+    fig = plt.figure(figsize=(15, 7))
+    gs  = gridspec.GridSpec(1, 2, figure=fig, wspace=0.25,
+                             left=0.07, right=0.97, top=0.94, bottom=0.18)
 
     # ── Panel A: Nationality breakdown 
     ax1 = fig.add_subplot(gs[0, 0])
@@ -918,14 +917,14 @@ def make_fig3(hormuz_df):
                       color="#9B2226", fontweight="bold")
 
     ax1.set_xticks(x_nat)
-    ax1.set_xticklabels(nat_labels, fontsize=12, rotation=45, ha="right")
+    ax1.set_xticklabels(nat_labels, fontsize=11, rotation=50, ha="right")
     ax1.tick_params(axis="x", pad=4)
     ax1.set_ylabel("Estimated weekly transits (AIS-visible)")
-    ax1.legend(fontsize=13, loc="upper right", framealpha=0.95)
-    ax1.text(0.01, -0.32,
+    ax1.legend(fontsize=11, loc="upper right", framealpha=0.95)
+    ax1.text(0.01, -0.26,
               "Source: Windward Maritime AI daily reports (windward.ai/blog/)\n"
               "Gulf-wide flag registry Apr 11: Panama 102, Iran 78, Marshall Is. 62, Comoros 58, UAE 52",
-              transform=ax1.transAxes, fontsize=10, color="#888", style="italic")
+              transform=ax1.transAxes, fontsize=9, color="#888", style="italic")
 
     # ── Panel B: Inbound vs outbound weekly trend (butterfly chart) 
     ax2 = fig.add_subplot(gs[0, 1])
@@ -954,18 +953,19 @@ def make_fig3(hormuz_df):
                       ha="center", fontsize=13, color=PAL["ep2"], fontweight="bold",
                       va="top")
 
-    for ev, lbl, col in [
-        (CRISIS_START,  "Feb 28\nCrisis",   "#9B2226"),
-        (NEUTRAL_OPEN,  "Mar 26\nNeutral",  "#2A9D8F"),
-        (CEASEFIRE,     "Apr 8\nCeasefire", "#457B9D"),
-        (US_BLOCKADE,   "Apr 13\nBlockade", "#9B2226"),
-    ]:
+    ev_labels = [
+        (CRISIS_START,  "Crisis",    "#9B2226",  0.95),
+        (NEUTRAL_OPEN,  "Neutral",   "#2A9D8F",  0.80),
+        (CEASEFIRE,     "Ceasefire", "#457B9D",  0.95),
+        (US_BLOCKADE,   "Blockade",  "#9B2226",  0.80),
+    ]
+    for ev, lbl, col, yrel in ev_labels:
         ax2.axvline(ev, color=col, lw=2.0, ls="--", alpha=0.70)
-        ax2.text(ev + timedelta(days=1), io_df["inbound"].max() * 0.85, lbl,
-                  fontsize=12, color=col, style="italic", zorder=10,
+        ax2.text(ev + timedelta(days=0.5), io_df["inbound"].max() * yrel, lbl,
+                  fontsize=10, color=col, style="italic", zorder=10,
                   fontweight="bold" if ev == US_BLOCKADE else "normal",
                   bbox=dict(boxstyle="round,pad=0.15", facecolor="white",
-                             edgecolor="none", alpha=0.80))
+                             edgecolor="none", alpha=0.85))
 
     ax2.annotate(
         f"US blockade:\nonly {int(io_df.iloc[-1]['inbound'] + io_df.iloc[-1]['outbound'])}"
@@ -986,14 +986,14 @@ def make_fig3(hormuz_df):
                           rotation=45, ha="right", fontsize=14)
     ax2.tick_params(axis="x", pad=4)
     ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: str(abs(int(x)))))
-    ax2.legend(fontsize=13, loc="upper left", framealpha=0.95)
-    ax2.text(0.01, -0.26,
+    ax2.legend(fontsize=11, loc="upper left", framealpha=0.95)
+    ax2.text(0.01, -0.20,
               "Sources: Windward Maritime AI daily reports | NYPost Apr 14, 2026",
-              transform=ax2.transAxes, fontsize=10, color="#888", style="italic")
+              transform=ax2.transAxes, fontsize=9, color="#888", style="italic")
 
     for ax, lbl in [(ax1, "A"), (ax2, "B")]:
-        ax.text(-0.10, 1.05, lbl, transform=ax.transAxes,
-                 fontsize=28, fontweight="bold", color="#1D1D1D")
+        ax.text(-0.08, 1.04, lbl, transform=ax.transAxes,
+                 fontsize=24, fontweight="bold", color="#1D1D1D")
 
     p_png = OUTPUT_DIR / "fig3_nationality_direction.png"
     p_svg = OUTPUT_DIR / "fig3_nationality_direction.svg"
