@@ -2,3 +2,15 @@ __pycache__/
 *.pyc
 .DS_Store
 HormuzAnalysis_executed.ipynb
+
+# API caches — never commit
+.cache_hormuz/
+/tmp/.cache_hormuz_app/
+
+# Streamlit secrets — never commit
+.streamlit/secrets.toml
+secrets.toml
+
+# Local env
+.env
+*.env
